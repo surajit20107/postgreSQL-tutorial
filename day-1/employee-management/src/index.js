@@ -22,6 +22,7 @@ pool.connect((err, client, release) => {
   }
 });
 
+// api health check route
 app.get("/healthz", (_req, res) => {
   res.status(200).json({
     success: true,
@@ -29,13 +30,40 @@ app.get("/healthz", (_req, res) => {
   });
 });
 
+// database health check route
 app.get("/db-healthz", async (_req, res) => {
   try {
-    const { rows } = await pool.query(`SELECT NOW() AS now, current_database() AS db`);
-    res.status(200).json({ success: true, message: rows })
+    const { rows } = await pool.query(
+      `SELECT NOW() AS now, current_database() AS db`,
+    );
+    res.status(200).json({
+      success: true,
+      message: rows,
+    });
   } catch (err) {
     console.error("db health check failed:", err.message);
-    res.status(500).json({ success: false, error: err.message })
+    res.status(500).json({
+      uccess: false,
+      error: err.message,
+    });
+  }
+});
+
+// get all employees record from database
+app.get("/api/employees", async (_req, res) => {
+  try {
+    const result = await pool.query(`SELECT * FROM employees`);
+    res.status(200).json({
+      success: true,
+      message: result.rows,
+      count: result.rowCount,
+    });
+  } catch (err) {
+    console.error("error fetching employess:", err.message);
+    res.status(500).json({
+      success: false,
+      error: err.error,
+    });
   }
 });
 
