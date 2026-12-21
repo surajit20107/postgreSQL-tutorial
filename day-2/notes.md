@@ -155,21 +155,72 @@ SELECT COUNT(*) FROM course_enrollments;
 
 ### LIKE patterns (from the file)
 
-`%` = any number of characters (zero or more). `_` = exactly one character.
+`LIKE` compares text with a pattern. Two symbols make a pattern:
 
-| Pattern | Matches | Example in the file |
-|---|---|---|
-| `'L%'` | Starts with `L` | `student_name LIKE 'L%'` |
-| `'%er'` | Ends with `er` | `student_name LIKE '%er'` |
-| `'%ia%'` | Has `ia` anywhere | `student_name LIKE '%ia%'` |
-| `'__________s'` | 10 any characters, then `s` (11 in total) | `student_name LIKE '__________s'` |
-| `'Mi________'` | Starts with `Mi`, 10 characters long | `student_name LIKE 'Mi________'` |
-| `'%s'` with `NOT LIKE` | Names that do NOT end with `s` | `student_name NOT LIKE '%s'` |
-| `'l%'` with `ILIKE` | Starts with `l` or `L` (ignores case) | `student_name ILIKE 'l%'` |
+| Symbol      | Meaning                              | Example                           |
+| ----------- | ------------------------------------ | --------------------------------- |
+| `%`         | Any number of characters (0 or more) | `'L%'` = starts with `L`          |
+| `_`         | Exactly one character                | `'Mi__'` = `Mi` plus 2 characters |
+| (no symbol) | The text must match exactly          | `'Mia'` = only `Mia`              |
 
-Note: one `_` is one character. To check a length, count the underscores too.
-`'Mi________'` is `Mi` plus 8 underscores = 10 characters.
-`ILIKE` is a PostgreSQL feature. `NOT LIKE` is the reverse of `LIKE`.
+Each query below is a full example. The last column shows the rows it returns
+from the 12 sample rows in `day-2.sql`.
+
+| Pattern             | Meaning                                   | Query                                                                     | Returns                                |
+| ------------------- | ----------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------- |
+| `'L%'`              | Name starts with `L`                      | `SELECT * FROM course_enrollments WHERE student_name LIKE 'L%';`          | No rows (no name starts with L)        |
+| `'%er'`             | Name ends with `er`                       | `SELECT * FROM course_enrollments WHERE student_name LIKE '%er';`         | Mia Turner                             |
+| `'%ia%'`            | Name has `ia` anywhere                    | `SELECT * FROM course_enrollments WHERE student_name LIKE '%ia%';`        | Mia Turner, Isabella Taylor            |
+| `'__________s'`     | 10 any characters, then `s` (11 in total) | `SELECT * FROM course_enrollments WHERE student_name LIKE '__________s';` | Noah Harris, Frank Davis, Jack Thomas  |
+| `'Mi________'`      | Starts with `Mi`, exactly 10 characters   | `SELECT * FROM course_enrollments WHERE student_name LIKE 'Mi________';`  | Mia Turner                             |
+| `'%s'` + `NOT LIKE` | Name does NOT end with `s`                | `SELECT * FROM course_enrollments WHERE student_name NOT LIKE '%s';`      | 8 rows, e.g. Alice Johnson, Mia Turner |
+| `'l%'` + `ILIKE`    | Starts with `l` or `L` (ignores case)     | `SELECT * FROM course_enrollments WHERE student_name ILIKE 'l%';`         | No rows (no name starts with L or l)   |
+
+Code with a short comment on each query:
+
+```sql
+-- Starts with 'L'. % is any text after L.
+-- Returns no rows: no student name starts with L.
+SELECT * FROM course_enrollments WHERE student_name LIKE 'L%';
+
+-- Ends with 'er'. % is any text before er.
+-- Returns: Mia Turner.
+SELECT * FROM course_enrollments WHERE student_name LIKE '%er';
+
+-- Has 'ia' anywhere. % on both sides = text before and after.
+-- Returns: Mia Turner, Isabella Taylor.
+SELECT * FROM course_enrollments WHERE student_name LIKE '%ia%';
+
+-- 11 characters, ends with 's'.
+-- 10 underscores = any 10 characters, then a literal 's'.
+-- Returns: Noah Harris, Frank Davis, Jack Thomas.
+SELECT * FROM course_enrollments WHERE student_name LIKE '__________s';
+
+-- 10 characters, starts with 'Mi'.
+-- 'Mi' (2) + 8 underscores (8) = 10 characters.
+-- Returns: Mia Turner.
+SELECT * FROM course_enrollments WHERE student_name LIKE 'Mi________';
+
+-- NOT LIKE: the opposite of LIKE. Excludes names ending with 's'.
+-- Returns the other 8 rows.
+SELECT * FROM course_enrollments WHERE student_name NOT LIKE '%s';
+
+-- ILIKE: like LIKE, but ignores case (PostgreSQL only).
+-- 'l%' matches 'L...' and 'l...'. Returns no rows in this table.
+SELECT * FROM course_enrollments WHERE student_name ILIKE 'l%';
+```
+
+How to count a length pattern: add the underscores and the fixed letters.
+
+- `'__________s'` = 10 `_` + `s` = 11 characters.
+- `'Mi________'` = `Mi` + 8 `_` = 10 characters.
+
+Common mistakes:
+
+- `LIKE` is case-sensitive in PostgreSQL. `'l%'` does not match `'L...'`. Use
+  `ILIKE` for case-insensitive matching.
+- `%s` matches `s` anywhere at the end only. It does not match `sun` at the start.
+- `_` is one character, not one word. Count it carefully.
 
 ### Sorting and top rows (from the file)
 
@@ -200,7 +251,134 @@ LIMIT 5;
 Read it in this order: choose the table (`FROM`), filter the rows (`WHERE`),
 sort them (`ORDER BY`), then take a few (`LIMIT`).
 
-## 4. ENUM (controlled values)
+## 4. Operators and conditions
+
+An operator compares two values. A condition is one comparison that gives
+`TRUE`, `FALSE` or `NULL`. `WHERE` keeps only the rows where the condition is
+`TRUE`.
+
+### Comparison operators
+
+| Operator          | Name                     | Meaning                                      | Example (from the file)                          |
+| ----------------- | ------------------------ | -------------------------------------------- | ------------------------------------------------ |
+| `=`               | Equal to                 | Same value                                   | `WHERE level = 'Beginner'`                       |
+| `<>` or `!=`      | Not equal to             | Different value                              | `WHERE level <> 'Beginner'`                      |
+| `>`               | Greater than             | Bigger value                                 | `WHERE price > 1000`                             |
+| `<`               | Less than                | Smaller value                                | `WHERE price < 500`                              |
+| `>=`              | Greater than or equal to | Bigger or same                               | `WHERE rating >= 4`                              |
+| `<=`              | Less than or equal to    | Smaller or same                              | `WHERE price <= 499.00`                          |
+| `BETWEEN a AND b` | Range                    | Value from `a` to `b`, both ends included    | `WHERE price BETWEEN 500 AND 1000`               |
+| `IN (a, b)`       | In a list                | Value is one of the list items               | `WHERE level IN ('Beginner', 'Advanced')`        |
+| `NOT IN (a, b)`   | Not in a list            | Value is not in the list                     | `WHERE level NOT IN ('Beginner')`                |
+| `IS NULL`         | Is empty                 | No value in the column                       | `WHERE rating IS NULL`                           |
+| `IS NOT NULL`     | Is not empty             | Has a value                                  | `WHERE rating IS NOT NULL`                       |
+| `LIKE`            | Text pattern             | Text matches a pattern                       | `WHERE student_name LIKE 'M%'`                   |
+| `ILIKE`           | Text pattern, no case    | Same as `LIKE`, ignores upper and lower case | `WHERE student_name ILIKE 'm%'`                  |
+| `AND`             | Both true                | Two conditions must both be true             | `WHERE level = 'Beginner' AND price < 800`       |
+| `OR`              | One true                 | At least one condition is true               | `WHERE level = 'Beginner' OR level = 'Advanced'` |
+| `NOT`             | Reverse                  | Turns true to false, false to true           | `WHERE NOT completion_status`                    |
+
+Notes:
+
+- Use `<>` for not equal. `!=` also works in PostgreSQL, but `<>` is standard.
+- `=` does not work with `NULL`. `WHERE rating = NULL` returns no rows. Use
+  `IS NULL` instead.
+- `NOT IN` with a `NULL` in the list can return no rows. Keep list items
+  non-empty.
+- `BETWEEN 500 AND 1000` is the same as `price >= 500 AND price <= 1000`.
+- `AND` is stronger than `OR`. Use brackets to show your intent:
+  `WHERE level = 'Beginner' AND (price < 500 OR rating = 5)`.
+
+### Code examples
+
+```sql
+-- Equal to
+SELECT student_name, level
+FROM course_enrollments
+WHERE level = 'Beginner';
+
+-- Not equal to
+SELECT student_name, level
+FROM course_enrollments
+WHERE level <> 'Beginner';
+
+-- Greater than
+SELECT student_name, price
+FROM course_enrollments
+WHERE price > 1000;
+
+-- Less than
+SELECT student_name, price
+FROM course_enrollments
+WHERE price < 500;
+
+-- Greater than or equal to
+SELECT student_name, rating
+FROM course_enrollments
+WHERE rating >= 4;
+
+-- Less than or equal to
+SELECT student_name, price
+FROM course_enrollments
+WHERE price <= 499.00;
+
+-- Range (both ends included)
+SELECT student_name, price
+FROM course_enrollments
+WHERE price BETWEEN 500 AND 1500;
+
+-- In a list
+SELECT student_name, level
+FROM course_enrollments
+WHERE level IN ('Beginner', 'Advanced');
+
+-- Not in a list
+SELECT student_name, level
+FROM course_enrollments
+WHERE level NOT IN ('Beginner');
+
+-- Is empty
+SELECT student_name, rating
+FROM course_enrollments
+WHERE rating IS NULL;
+
+-- Is not empty
+SELECT student_name, rating
+FROM course_enrollments
+WHERE rating IS NOT NULL;
+
+-- AND: both conditions true
+SELECT student_name, level, price
+FROM course_enrollments
+WHERE level = 'Beginner' AND price < 800;
+
+-- OR: one condition true
+SELECT student_name, level
+FROM course_enrollments
+WHERE level = 'Advanced' OR level = 'Intermediate';
+
+-- NOT: reverse the condition
+SELECT student_name, completion_status
+FROM course_enrollments
+WHERE NOT completion_status;
+
+-- Brackets with AND and OR
+SELECT student_name, level, price, rating
+FROM course_enrollments
+WHERE level = 'Beginner' AND (price < 500 OR rating = 5);
+```
+
+### Quick result notes
+
+| Query                   | Rows from `day-2.sql`                    |
+| ----------------------- | ---------------------------------------- |
+| `level = 'Beginner'`    | Alice, Carol, Emma, Mia, Grace, Jack (6) |
+| `price > 1000`          | Bob, Noah, David, Frank, Henry (5)       |
+| `price <= 499.00`       | Alice, Emma, Mia (3)                     |
+| `rating IS NULL`        | Bob, David, Mia, Henry (4)               |
+| `NOT completion_status` | Bob, David, Mia, Frank, Henry, Jack (6)  |
+
+## 5. ENUM (controlled values)
 
 `level` first used `VARCHAR(20)`. `VARCHAR` accepts any text, so a typo like
 `'Begginer'` would be saved.
@@ -221,7 +399,7 @@ USING level::course_level;
   The old values must match a value in the list, or the change fails.
 - Now the database rejects any level that is not one of the three values.
 
-## 5. Quick summary
+## 6. Quick summary
 
 - Data types set what shape a value has. Constraints set what values are safe.
 - `NUMERIC` keeps money exact. `JSONB` holds mixed data. Arrays hold lists.

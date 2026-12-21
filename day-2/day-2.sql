@@ -118,17 +118,125 @@ SELECT * FROM course_enrollments ORDER BY enrolled_on DESC LIMIT 5;
 
 -- Names that start with 'L'.
 SELECT * FROM course_enrollments WHERE student_name LIKE 'L%';
+
 -- Names that end with 'er'.
 SELECT * FROM course_enrollments WHERE student_name LIKE '%er';
+
 -- Names that contain 'ia' anywhere.
 SELECT * FROM course_enrollments WHERE student_name LIKE '%ia%';
+
 -- 10 underscores + 's' = 11 characters:
 -- the first 10 characters can be anything, the 11th must be 's'.
 SELECT * FROM course_enrollments WHERE student_name LIKE '__________s';
+
 -- 'Mi' + 8 underscores = 10 characters:
 -- the name starts with 'Mi' and is exactly 10 characters long.
 SELECT * FROM course_enrollments WHERE student_name LIKE 'Mi________';
+
 -- NOT LIKE: exclude names that end with 's'.
 SELECT * FROM course_enrollments WHERE student_name NOT LIKE '%s';
+
 -- ILIKE: same as LIKE, but ignores upper and lower case (PostgreSQL).
 SELECT * FROM course_enrollments WHERE student_name ILIKE 'l%';
+
+-- ============================================================
+-- Operators and conditions (examples + practice)
+-- WHERE keeps only the rows where the condition is TRUE.
+-- ============================================================
+
+-- Equal to: BEGINNER students only.
+-- Returns 6 rows: Alice, Carol, Emma, Mia, Grace, Jack.
+SELECT student_name, level FROM course_enrollments WHERE level = 'Beginner';
+
+-- Not equal to: everyone who is not a beginner.
+-- Returns 6 rows. Beginner rows are left out.
+SELECT student_name, level FROM course_enrollments WHERE level <> 'Beginner';
+
+-- Greater than: price above 1000.
+-- Returns 5 rows: Bob, David, Noah, Frank, Henry.
+SELECT student_name, price FROM course_enrollments WHERE price > 1000;
+
+-- Less than: price below 500.
+-- Returns 3 rows: Alice, Emma, Mia.
+SELECT student_name, price FROM course_enrollments WHERE price < 500;
+
+-- Greater than or equal to: rating 4 or 5.
+-- NULL ratings are not included, because NULL is not a number.
+SELECT student_name, rating FROM course_enrollments WHERE rating >= 4;
+
+-- Less than or equal to: price 499.00 or less.
+-- Returns 3 rows: Alice, Emma, Mia.
+SELECT student_name, price FROM course_enrollments WHERE price <= 499.00;
+
+-- BETWEEN: a range. Both ends are included (same as >= 500 AND <= 1500).
+SELECT student_name, price FROM course_enrollments WHERE price BETWEEN 500 AND 1500;
+
+-- IN: the value must be in the list.
+SELECT student_name, level FROM course_enrollments WHERE level IN ('Beginner', 'Advanced');
+
+-- NOT IN: the value must not be in the list.
+SELECT student_name, level FROM course_enrollments WHERE level NOT IN ('Beginner');
+
+-- IS NULL: rows where the rating is empty (student has not rated yet).
+-- Returns 4 rows: Bob, David, Mia, Henry.
+SELECT student_name, rating FROM course_enrollments WHERE rating IS NULL;
+
+-- IS NOT NULL: rows that have a rating.
+-- Do not use "= NULL"; it never matches.
+SELECT student_name, rating FROM course_enrollments WHERE rating IS NOT NULL;
+
+-- AND: both conditions must be true.
+-- Beginner courses cheaper than 800.
+SELECT student_name, level, price
+FROM course_enrollments
+WHERE level = 'Beginner' AND price < 800;
+
+-- OR: at least one condition must be true.
+-- Advanced or Intermediate students.
+SELECT student_name, level
+FROM course_enrollments
+WHERE level = 'Advanced' OR level = 'Intermediate';
+
+-- NOT: reverse the condition.
+-- Students who have not completed the course.
+-- Returns 6 rows: Bob, David, Mia, Frank, Henry, Jack.
+SELECT student_name, completion_status
+FROM course_enrollments
+WHERE NOT completion_status;
+
+-- Brackets: control the order of AND and OR.
+-- Beginner AND (cheap OR rated 5).
+SELECT student_name, level, price, rating
+FROM course_enrollments
+WHERE level = 'Beginner' AND (price < 500 OR rating = 5);
+
+-- ============================================================
+-- Practice: try these on your own
+-- Write the query first, then check your result.
+-- ============================================================
+
+-- 1. Find all students with a rating of exactly 5.
+
+-- 2. Find all students whose price is between 600 and 1500.
+
+-- 3. Find all Intermediate students who completed the course.
+
+-- 4. Find all students with no rating (rating is NULL).
+
+-- 5. Find all students whose email does NOT end with '.com'.
+--    (Hint: use NOT LIKE.)
+
+-- 6. Find all students whose name contains 'an' or 'ar'.
+--    (Hint: use two LIKE conditions with OR.)
+
+-- 7. Find all students with a rating below 4 or no rating at all.
+--    (Hint: use < OR IS NULL.)
+
+-- 8. Find the 3 most expensive courses. Show the student, course and price.
+--    (Hint: ORDER BY price DESC LIMIT 3.)
+
+-- 9. Find all students who have the skill 'SQL'.
+--    (Hint: use ANY or @> on the skills column.)
+
+-- 10. Find all students who enrolled after '2024-06-01' and paid more than 700.
+--     (Hint: compare the date with > and use AND.)
