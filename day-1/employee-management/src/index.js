@@ -57,7 +57,7 @@ app.get("/api/employees", async (_req, res) => {
     const result = await pool.query(`SELECT * FROM employees`);
     res.status(200).json({
       success: true,
-      message: result.rows,
+      data: result.rows,
       count: result.rowCount,
     });
   } catch (err) {
@@ -65,6 +65,42 @@ app.get("/api/employees", async (_req, res) => {
     res.status(500).json({
       success: false,
       error: err.error,
+    });
+  }
+});
+
+app.get("/api/employees/:id", async (req, res) => {
+  const { id } = req.params;
+
+  // Validate id is a number
+  if (!Number.isInteger(Number(id))) {
+    return res.status(400).json({
+      success: false,
+      error: "Invalid employee id",
+    });
+  }
+
+  const query = `SELECT * FROM employees WHERE emp_id = $1`;
+
+  try {
+    const result = await pool.query(query, [id]);
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        error: `Employee with id ${id} not found`,
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: result.rows[0],
+    });
+  } catch (err) {
+    console.error("Error finding employee with id", id, err.message);
+    res.status(500).json({
+      success: false,
+      error: err.message,
     });
   }
 });
@@ -90,7 +126,7 @@ app.post("/api/employees", async (req, res) => {
     );
     res.status(200).json({
       success: true,
-      message: result.rows,
+      data: result.rows,
     });
   } catch (err) {
     console.error("error insering data:", err.message);
@@ -101,6 +137,7 @@ app.post("/api/employees", async (req, res) => {
   }
 });
 
+// Update row
 app.put("/api/employees/:id", async (req, res) => {
   const { id } = req.params;
   const { fname, lname, email, dept, salary, hire_date } = req.body;
