@@ -211,6 +211,77 @@ FROM course_enrollments
 WHERE level = 'Beginner' AND (price < 500 OR rating = 5);
 
 -- ============================================================
+-- Aggregate functions: many rows -> one value
+-- They skip NULL values.
+-- ============================================================
+
+-- COUNT(*): count all rows. Returns 12.
+SELECT COUNT(*) AS total_students FROM course_enrollments;
+
+-- COUNT(column): count rows where the column is not NULL.
+-- Returns 8 (4 students have no rating).
+SELECT COUNT(rating) AS rated_students FROM course_enrollments;
+
+-- COUNT(DISTINCT column): count different values only. Returns 3.
+SELECT COUNT(DISTINCT level) AS level_count FROM course_enrollments;
+
+-- SUM: add all prices. Returns 15992.46.
+SELECT SUM(price) AS total_price FROM course_enrollments;
+
+-- AVG: average price. Returns 1332.705.
+SELECT AVG(price) AS avg_price FROM course_enrollments;
+
+-- ROUND(value, 2): keep 2 digits after the point. Returns 1332.71.
+SELECT ROUND(AVG(price), 2) AS avg_price FROM course_enrollments;
+
+-- MIN and MAX: smallest and biggest price.
+-- Returns 299.99 and 3499.99.
+SELECT MIN(price) AS min_price, MAX(price) AS max_price FROM course_enrollments;
+
+-- AVG(rating): NULL ratings are skipped, so it divides by 8.
+-- Sum = 34, 34 / 8 = 4.25.
+SELECT AVG(rating) AS avg_rating FROM course_enrollments;
+
+-- MIN and MAX rating. Returns 3 and 5.
+SELECT MIN(rating) AS min_rating, MAX(rating) AS max_rating FROM course_enrollments;
+
+-- Count completed students only: filter rows with WHERE first.
+-- Returns 6.
+SELECT COUNT(*) AS completed_students
+FROM course_enrollments
+WHERE completion_status = TRUE;
+
+-- GROUP BY: one group for each level, then count and sum each group.
+-- Advanced: 2 students, 6298.99
+-- Intermediate: 4 students, 6196.99
+-- Beginner: 6 students, 3496.48
+SELECT level, COUNT(*) AS students, SUM(price) AS total_price
+FROM course_enrollments
+GROUP BY level
+ORDER BY total_price DESC;
+
+-- GROUP BY with AVG per group.
+-- Beginner: 4.20, Intermediate: 4.33, Advanced: NULL (no ratings)
+SELECT level, COUNT(rating) AS rated, AVG(rating) AS avg_rating
+FROM course_enrollments
+GROUP BY level;
+
+-- HAVING: filter the groups after GROUP BY.
+-- Levels with more than 3 students: Beginner and Intermediate.
+SELECT level, COUNT(*) AS students
+FROM course_enrollments
+GROUP BY level
+HAVING COUNT(*) > 3;
+
+-- WHERE + GROUP BY + HAVING in one query.
+-- Completed students, per level, only levels with more than 1 student.
+SELECT level, COUNT(*) AS completed_students
+FROM course_enrollments
+WHERE completion_status = TRUE
+GROUP BY level
+HAVING COUNT(*) > 1;
+
+-- ============================================================
 -- Practice: try these on your own
 -- Write the query first, then check your result.
 -- ============================================================
@@ -240,3 +311,21 @@ WHERE level = 'Beginner' AND (price < 500 OR rating = 5);
 
 -- 10. Find all students who enrolled after '2024-06-01' and paid more than 700.
 --     (Hint: compare the date with > and use AND.)
+
+-- 11. Count how many students completed the course.
+--     (Hint: WHERE completion_status = TRUE, then COUNT.)
+
+-- 12. Find the average rating for all students. Which rows are skipped?
+--     (Hint: AVG skips NULL.)
+
+-- 13. Find the total price of all Beginner courses.
+--     (Hint: WHERE level = 'Beginner', then SUM.)
+
+-- 14. Count students per course_name. Sort from most to least students.
+--     (Hint: GROUP BY course_name, ORDER BY COUNT(*) DESC.)
+
+-- 15. Find the levels where the average price is above 1000.
+--     (Hint: GROUP BY level, then HAVING AVG(price) > 1000.)
+
+-- 16. Find the number of different teachers in course_meta.
+--     (Hint: COUNT(DISTINCT (course_meta ->> 'instructor')).)

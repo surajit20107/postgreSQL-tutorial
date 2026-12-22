@@ -399,7 +399,119 @@ USING level::course_level;
   The old values must match a value in the list, or the change fails.
 - Now the database rejects any level that is not one of the three values.
 
-## 6. Quick summary
+## 6. Aggregate functions
+
+An aggregate function takes many rows and gives one value. Examples: count the
+rows, add the prices, find the average rating.
+
+### Function table
+
+| Function                 | What it does                               | Example                                                 | Result on `day-2.sql` |
+| ------------------------ | ------------------------------------------ | ------------------------------------------------------- | --------------------- |
+| `COUNT(*)`               | Counts all rows                            | `SELECT COUNT(*) FROM course_enrollments;`              | 12                    |
+| `COUNT(column)`          | Counts rows where the column is not `NULL` | `SELECT COUNT(rating) FROM course_enrollments;`         | 8                     |
+| `COUNT(DISTINCT column)` | Counts different values only               | `SELECT COUNT(DISTINCT level) FROM course_enrollments;` | 3                     |
+| `SUM(column)`            | Adds the values                            | `SELECT SUM(price) FROM course_enrollments;`            | 15992.46              |
+| `AVG(column)`            | Average (sum / count of non-NULL rows)     | `SELECT AVG(price) FROM course_enrollments;`            | 1332.705              |
+| `MIN(column)`            | Smallest value                             | `SELECT MIN(price) FROM course_enrollments;`            | 299.99                |
+| `MAX(column)`            | Biggest value                              | `SELECT MAX(price) FROM course_enrollments;`            | 3499.99               |
+
+### Important rules
+
+- Aggregates ignore `NULL`. `AVG(rating)` divides by 8 (rated rows), not 12.
+  Sum of ratings = 34, so `AVG(rating)` = 4.25.
+- `COUNT(column)` skips `NULL`. `COUNT(*)` counts every row.
+- You can not mix a normal column with an aggregate in one `SELECT` unless you
+  group by that column. This fails: `SELECT student_name, COUNT(*) FROM
+course_enrollments;`.
+- `WHERE` filters rows before the aggregate. `HAVING` filters groups after it.
+
+### Code examples
+
+```sql
+-- One value for the whole table.
+SELECT COUNT(*) AS total_students FROM course_enrollments;
+SELECT COUNT(rating) AS rated_students FROM course_enrollments;
+SELECT COUNT(DISTINCT level) AS level_count FROM course_enrollments;
+SELECT SUM(price) AS total_price FROM course_enrollments;
+SELECT AVG(price) AS avg_price FROM course_enrollments;
+SELECT ROUND(AVG(price), 2) AS avg_price FROM course_enrollments;
+SELECT MIN(price) AS min_price, MAX(price) AS max_price FROM course_enrollments;
+SELECT AVG(rating) AS avg_rating FROM course_enrollments;  -- 4.25
+SELECT MIN(rating) AS min_rating, MAX(rating) AS max_rating FROM course_enrollments;
+
+-- AS gives the result column a name.
+-- ROUND(value, 2) keeps 2 digits after the point.
+```
+
+### GROUP BY
+
+`GROUP BY` makes one group for each value. Then the aggregate runs on each group.
+
+```sql
+-- Count students and sum prices for each level.
+SELECT level, COUNT(*) AS students, SUM(price) AS total_price
+FROM course_enrollments
+GROUP BY level
+ORDER BY total_price DESC;
+```
+
+Result from the 12 sample rows:
+
+| level        | students | total_price |
+| ------------ | -------- | ----------- |
+| Advanced     | 2        | 6298.99     |
+| Intermediate | 4        | 6196.99     |
+| Beginner     | 6        | 3496.48     |
+
+(The rows are in total_price DESC order, because of `ORDER BY total_price DESC`.)
+
+### HAVING
+
+`HAVING` filters the groups. It runs after `GROUP BY` and the aggregates.
+
+```sql
+-- Levels with more than 3 students.
+SELECT level, COUNT(*) AS students
+FROM course_enrollments
+GROUP BY level
+HAVING COUNT(*) > 3;
+-- Returns: Beginner (6), Intermediate (4). Advanced (2) is left out.
+
+-- Only completed students, grouped by level, with the average rating.
+SELECT level, AVG(rating) AS avg_rating
+FROM course_enrollments
+WHERE completion_status = TRUE
+GROUP BY level;
+```
+
+Order to write a grouped query:
+
+```sql
+SELECT level, COUNT(*) AS students
+FROM course_enrollments
+WHERE price > 100          -- 1. filter rows
+GROUP BY level              -- 2. make groups
+HAVING COUNT(*) >= 2        -- 3. filter groups
+ORDER BY students DESC      -- 4. sort the groups
+LIMIT 5;                    -- 5. take a few
+```
+
+### Quick answer table
+
+| Query                                       | Answer                             |
+| ------------------------------------------- | ---------------------------------- |
+| `COUNT(*)`                                  | 12                                 |
+| `COUNT(rating)`                             | 8                                  |
+| `COUNT(*)` where `completion_status = TRUE` | 6                                  |
+| `COUNT(DISTINCT level)`                     | 3                                  |
+| `SUM(price)`                                | 15992.46                           |
+| `AVG(price)`                                | 1332.705 (or 1332.71 with `ROUND`) |
+| `MIN(price)` / `MAX(price)`                 | 299.99 / 3499.99                   |
+| `AVG(rating)`                               | 4.25                               |
+| `MIN(rating)` / `MAX(rating)`               | 3 / 5                              |
+
+## 7. Quick summary
 
 - Data types set what shape a value has. Constraints set what values are safe.
 - `NUMERIC` keeps money exact. `JSONB` holds mixed data. Arrays hold lists.
@@ -407,3 +519,5 @@ USING level::course_level;
 - `DEFAULT` fills missing values. `ENUM` limits a column to a fixed list.
 - `SELECT` reads data. Clauses: `WHERE`, `ORDER BY`, `LIMIT`, `DISTINCT`,
   `AND`, `OR`, `IN`, `IS NULL`, `BETWEEN`, `LIKE`, `GROUP BY`, `HAVING`.
+- Aggregate functions turn many rows into one value: `COUNT`, `SUM`, `AVG`,
+  `MIN`, `MAX`. They skip `NULL`. `GROUP BY` gives one answer per group.
