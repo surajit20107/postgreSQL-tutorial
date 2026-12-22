@@ -622,7 +622,161 @@ WHERE LENGTH(student_name) >= 12;
 - A function in `SELECT` does not save a new value. The table data stays the
   same. Use `UPDATE` if you want to change the stored value.
 
-## 8. Quick summary
+## 8. Exercises
+
+Try each exercise first. Then read section 9 (answers). All exercises use the
+12 sample rows in `day-2.sql`.
+
+1. **Data type.** You must store a phone number like `'08012345678'`. Use `INT`
+   or `VARCHAR`? Say why.
+2. **Constraint.** Which constraint stops two students from using the same
+   email? Write the column line.
+3. **SELECT.** List `student_name` and `price` for Intermediate students.
+   Highest price first.
+4. **NULL.** How many students have no rating yet? Give the count and the names.
+5. **LIKE.** Find the student whose name starts with `M`.
+6. **BETWEEN.** List students with a price from 700 to 1000 (both ends included).
+7. **Aggregate.** What is the average rating of all rated students? Round it to
+   2 digits.
+8. **GROUP BY + HAVING.** Show the average price for each level, rounded to 2
+   digits. Show only levels with 3 or more students.
+9. **String functions.** Show each student's name in upper case and the first 3
+   letters of the name.
+10. **TRIM and REPLACE.** (a) Remove the spaces from both ends of `'  SQL  '`.
+    (b) In `course_name`, change `'Bootcamp'` to `'Course'`.
+11. **Array.** List the students who have the skill `'React'`.
+12. **Combine.** Find students whose name has 12 or more characters. Show the
+    name and its length. Longest first. Sort names with the same length from A
+    to Z.
+
+## 9. Answers
+
+### 1. Data type
+
+Use `VARCHAR(15)` or `TEXT`. A phone number is not used for math. `INT` drops
+leading zeros, so `080...` becomes `80...`.
+
+### 2. Constraint
+
+`UNIQUE`. It stops duplicate values in the column.
+
+```sql
+email VARCHAR(100) UNIQUE NOT NULL,
+```
+
+### 3. SELECT
+
+```sql
+SELECT student_name, price
+FROM course_enrollments
+WHERE level = 'Intermediate'
+ORDER BY price DESC;
+```
+
+Returns 4 rows: Bob Williams 1999.00, Noah Harris 1999.00, Frank Davis
+1299.00, Isabella Taylor 899.99.
+
+### 4. NULL
+
+```sql
+SELECT COUNT(*) AS no_rating FROM course_enrollments WHERE rating IS NULL;
+SELECT student_name FROM course_enrollments WHERE rating IS NULL;
+```
+
+Answer: 4 students — Bob Williams, David Chen, Mia Turner, Henry Moore.
+Do not write `WHERE rating = NULL`; it returns no rows.
+
+### 5. LIKE
+
+```sql
+SELECT student_name FROM course_enrollments WHERE student_name LIKE 'M%';
+```
+
+Answer: Mia Turner.
+
+### 6. BETWEEN
+
+```sql
+SELECT student_name, price
+FROM course_enrollments
+WHERE price BETWEEN 700 AND 1000;
+```
+
+Answer: 3 rows — Carol Martinez 799.50, Isabella Taylor 899.99, Jack Thomas
+749.00.
+
+### 7. Aggregate
+
+```sql
+SELECT ROUND(AVG(rating), 2) AS avg_rating FROM course_enrollments;
+```
+
+Answer: 4.25. `AVG` skips the 4 `NULL` ratings and divides by 8. Sum of the
+ratings is 34, and 34 / 8 = 4.25.
+
+### 8. GROUP BY + HAVING
+
+```sql
+SELECT level, ROUND(AVG(price), 2) AS avg_price
+FROM course_enrollments
+GROUP BY level
+HAVING COUNT(*) >= 3;
+```
+
+| level        | avg_price |
+| ------------ | --------- |
+| Beginner     | 582.75    |
+| Intermediate | 1549.25   |
+
+Advanced has 2 students, so `HAVING` removes it.
+
+### 9. String functions
+
+```sql
+SELECT student_name,
+       UPPER(student_name) AS upper_name,
+       LEFT(student_name, 3) AS first_3
+FROM course_enrollments;
+```
+
+First row: Alice Johnson | ALICE JOHNSON | Ali.
+
+### 10. TRIM and REPLACE
+
+```sql
+-- (a) Remove spaces from both ends.
+SELECT TRIM('  SQL  ') AS cleaned;                 -- 'SQL'
+
+-- (b) Change 'Bootcamp' to 'Course' in the result only.
+SELECT course_name, REPLACE(course_name, 'Bootcamp', 'Course') AS short_name
+FROM course_enrollments;
+```
+
+For (b), the rows of Bob Williams and Noah Harris show
+`'Web Development Course'`. The table data does not change.
+
+### 11. Array
+
+```sql
+SELECT student_name FROM course_enrollments WHERE skills @> ARRAY['React'];
+-- Same result: WHERE 'React' = ANY(skills);
+```
+
+Answer: Bob Williams and Noah Harris.
+
+### 12. Combine
+
+```sql
+SELECT student_name, LENGTH(student_name) AS name_length
+FROM course_enrollments
+WHERE LENGTH(student_name) >= 12
+ORDER BY name_length DESC, student_name ASC;
+```
+
+Answer: Isabella Taylor 15, Carol Martinez 14, Alice Johnson 13, Bob Williams
+12, Grace Wilson 12.
+
+## 10. Quick summary
 
 - Data types set what shape a value has. Constraints set what values are safe.
 - `NUMERIC` keeps money exact. `JSONB` holds mixed data. Arrays hold lists.

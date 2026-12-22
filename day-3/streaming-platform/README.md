@@ -112,13 +112,13 @@ CREATE TABLE streaming_users (
 );
 ```
 
-| Piece | Meaning |
-| --- | --- |
-| `streaming_users` | The table name. Use a clear, plural name. |
-| `user_id` | The column that identifies each row. |
-| `SERIAL` | A shortcut: create an integer column, plus a sequence that gives the next number automatically. |
-| `PRIMARY KEY` | The rule "this column is unique and never NULL". One primary key per table. |
-| `username VARCHAR(50)` | Text with a maximum of 50 characters. |
+| Piece                  | Meaning                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `streaming_users`      | The table name. Use a clear, plural name.                                                       |
+| `user_id`              | The column that identifies each row.                                                            |
+| `SERIAL`               | A shortcut: create an integer column, plus a sequence that gives the next number automatically. |
+| `PRIMARY KEY`          | The rule "this column is unique and never NULL". One primary key per table.                     |
+| `username VARCHAR(50)` | Text with a maximum of 50 characters.                                                           |
 
 **Mental model:** at this point the table has only two facts about a user: an ID and a name.
 No email. No plan. That is on purpose. We add them next.
@@ -137,11 +137,11 @@ ADD COLUMN subscription_type VARCHAR(20) DEFAULT 'free';
 `ALTER TABLE` changes a table that already has rows. Here we add three columns in **one**
 statement, separated by commas. One statement is faster and easier to roll back than three.
 
-| New column | Type | Default | Why |
-| --- | --- | --- | --- |
-| `email` | `VARCHAR(100)` | none | Contact address for the user. |
-| `signup_date` | `DATE` | `CURRENT_DATE` | The day the row was created. |
-| `subscription_type` | `VARCHAR(20)` | `'free'` | Most users start on the free plan. |
+| New column          | Type           | Default        | Why                                |
+| ------------------- | -------------- | -------------- | ---------------------------------- |
+| `email`             | `VARCHAR(100)` | none           | Contact address for the user.      |
+| `signup_date`       | `DATE`         | `CURRENT_DATE` | The day the row was created.       |
+| `subscription_type` | `VARCHAR(20)`  | `'free'`       | Most users start on the free plan. |
 
 > 💡 **Two kinds of default.** `'free'` is a **constant**. PostgreSQL stores it once in the
 > catalog, so the change is cheap. `CURRENT_DATE` is **volatile** — it changes each day —
@@ -252,35 +252,35 @@ and `payment_method` was dropped.
 
 ## 📋 The final table
 
-| Column | Type | Rule | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `user_id` | `integer` (`SERIAL`) | `PRIMARY KEY`, `NOT NULL` | next number | The identity of the row. |
-| `username` | `varchar(30)` | — | — | Was `varchar(50)`. |
-| `email` | `varchar(100)` | `NOT NULL` | — | Made required in Step 3. |
-| `signup_date` | `date` | — | `CURRENT_DATE` | The day the user joined. |
-| `plan_type` | `varchar(20)` | — | `'free'` | Was `subscription_type`. |
-| `last_payment_date` | `date` | — | — | `NULL` for a user who never paid. |
+| Column              | Type                 | Rule                      | Default        | Notes                             |
+| ------------------- | -------------------- | ------------------------- | -------------- | --------------------------------- |
+| `user_id`           | `integer` (`SERIAL`) | `PRIMARY KEY`, `NOT NULL` | next number    | The identity of the row.          |
+| `username`          | `varchar(30)`        | —                         | —              | Was `varchar(50)`.                |
+| `email`             | `varchar(100)`       | `NOT NULL`                | —              | Made required in Step 3.          |
+| `signup_date`       | `date`               | —                         | `CURRENT_DATE` | The day the user joined.          |
+| `plan_type`         | `varchar(20)`        | —                         | `'free'`       | Was `subscription_type`.          |
+| `last_payment_date` | `date`               | —                         | —              | `NULL` for a user who never paid. |
 
 ---
 
 ## 🧠 PostgreSQL concepts in this project
 
-| Concept | Where you see it | What to remember |
-| --- | --- | --- |
-| **DDL** | Every statement | DDL = Data Definition Language. It changes *structure*, not rows. |
-| `CREATE TABLE` | Step 1 | Makes a new table. |
-| `ALTER TABLE` | Steps 2–7 | The main tool for change. It has many sub-commands. |
-| `ADD COLUMN` | Steps 2, 4 | You can add several columns in one statement. |
-| `ALTER COLUMN ... SET NOT NULL` | Step 3 | Adds a rule. It fails if bad data exists. |
-| `RENAME COLUMN` | Step 5 | Changes a name only. Very fast. |
-| `DROP COLUMN` | Step 6 | Removes a column and its data. No undo. |
-| `ALTER COLUMN ... TYPE` | Step 7 | Changes the type or the size. May need a table rewrite. |
-| `PRIMARY KEY` | Step 1 | Unique + not null, in one rule. |
-| `SERIAL` | Step 1 | Auto-increment integer. Modern form: `GENERATED ALWAYS AS IDENTITY`. |
-| `DEFAULT` | Steps 2, 4 | A value used when the `INSERT` does not give one. |
-| `NOT NULL` | Step 3 | The column must have a value. |
-| `NULL` | Steps 4, 6 | Unknown or not set. It is not zero and not empty text. |
-| Types | All | `integer`, `varchar(n)`, `date`. Pick the smallest type that fits. |
+| Concept                         | Where you see it | What to remember                                                     |
+| ------------------------------- | ---------------- | -------------------------------------------------------------------- |
+| **DDL**                         | Every statement  | DDL = Data Definition Language. It changes _structure_, not rows.    |
+| `CREATE TABLE`                  | Step 1           | Makes a new table.                                                   |
+| `ALTER TABLE`                   | Steps 2–7        | The main tool for change. It has many sub-commands.                  |
+| `ADD COLUMN`                    | Steps 2, 4       | You can add several columns in one statement.                        |
+| `ALTER COLUMN ... SET NOT NULL` | Step 3           | Adds a rule. It fails if bad data exists.                            |
+| `RENAME COLUMN`                 | Step 5           | Changes a name only. Very fast.                                      |
+| `DROP COLUMN`                   | Step 6           | Removes a column and its data. No undo.                              |
+| `ALTER COLUMN ... TYPE`         | Step 7           | Changes the type or the size. May need a table rewrite.              |
+| `PRIMARY KEY`                   | Step 1           | Unique + not null, in one rule.                                      |
+| `SERIAL`                        | Step 1           | Auto-increment integer. Modern form: `GENERATED ALWAYS AS IDENTITY`. |
+| `DEFAULT`                       | Steps 2, 4       | A value used when the `INSERT` does not give one.                    |
+| `NOT NULL`                      | Step 3           | The column must have a value.                                        |
+| `NULL`                          | Steps 4, 6       | Unknown or not set. It is not zero and not empty text.               |
+| Types                           | All              | `integer`, `varchar(n)`, `date`. Pick the smallest type that fits.   |
 
 ---
 
@@ -365,13 +365,13 @@ Do this in a **scratch** database. Practise change and undo until it feels norma
 
 ## ⚠️ Errors you will meet
 
-| Error | Cause | Fix |
-| --- | --- | --- |
-| `relation "streaming_users" already exists` | You ran the file twice. | Use a new database, or drop the table first. |
-| `column "email" contains null values` | Step 3 ran on rows with no email. | Set the emails first. |
-| `value too long for type character varying(30)` | Step 7 ran on a long username. | Shorten the data, then run Step 7. |
-| `null value in column "email" violates not-null constraint` | An `INSERT` did not give an email. | Add the email to the `INSERT`. |
-| `duplicate key value violates unique constraint` | You inserted an existing `user_id`. | Let `SERIAL` choose the number. |
+| Error                                                       | Cause                               | Fix                                          |
+| ----------------------------------------------------------- | ----------------------------------- | -------------------------------------------- |
+| `relation "streaming_users" already exists`                 | You ran the file twice.             | Use a new database, or drop the table first. |
+| `column "email" contains null values`                       | Step 3 ran on rows with no email.   | Set the emails first.                        |
+| `value too long for type character varying(30)`             | Step 7 ran on a long username.      | Shorten the data, then run Step 7.           |
+| `null value in column "email" violates not-null constraint` | An `INSERT` did not give an email.  | Add the email to the `INSERT`.               |
+| `duplicate key value violates unique constraint`            | You inserted an existing `user_id`. | Let `SERIAL` choose the number.              |
 
 ---
 
