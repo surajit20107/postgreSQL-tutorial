@@ -511,7 +511,118 @@ LIMIT 5;                    -- 5. take a few
 | `AVG(rating)`                               | 4.25                               |
 | `MIN(rating)` / `MAX(rating)`               | 3 / 5                              |
 
-## 7. Quick summary
+## 7. String functions
+
+A string function changes or reads text. It runs on each row. It does not
+change the data in the table; it only changes the result.
+
+### Function table
+
+| Function                          | What it does                              | Example                                | Result on `'Alice Johnson'` |
+| --------------------------------- | ----------------------------------------- | -------------------------------------- | --------------------------- |
+| `UPPER(text)`                     | All letters in upper case                 | `UPPER(student_name)`                  | `'ALICE JOHNSON'`           |
+| `LOWER(text)`                     | All letters in lower case                 | `LOWER(student_name)`                  | `'alice johnson'`           |
+| `LENGTH(text)`                    | Number of characters                      | `LENGTH(student_name)`                 | `13`                        |
+| `CONCAT(a, b, ...)`               | Join values into one text                 | `CONCAT(student_name, ' - ', level)`   | `'Alice Johnson - Beginner'`|
+| `a \|\| b`                       | Join text (shorter form of `CONCAT`)      | `student_name \|\| ' (student)'`      | `'Alice Johnson (student)'` |
+| `SUBSTRING(text FROM n FOR n)`    | Part of the text, from position 1         | `SUBSTRING(student_name FROM 1 FOR 5)` | `'Alice'`                   |
+| `SUBSTR(text, n, n)`              | Same as `SUBSTRING`, with commas          | `SUBSTR(student_name, 1, 5)`           | `'Alice'`                   |
+| `LEFT(text, n)`                   | First `n` characters                      | `LEFT(student_name, 3)`                | `'Ali'`                     |
+| `RIGHT(text, n)`                  | Last `n` characters                       | `RIGHT(student_name, 3)`               | `'son'`                     |
+| `TRIM(text)`                      | Remove spaces from both ends              | `TRIM('   SQL   ')`                    | `'SQL'`                     |
+| `LTRIM(text)` / `RTRIM(text)`     | Remove spaces from one side               | `LTRIM('   left')`                     | `'left'`                    |
+| `TRIM(BOTH 'x' FROM text)`        | Remove a chosen character from both ends  | `TRIM(BOTH 'x' FROM 'xxSQLxx')`        | `'SQL'`                     |
+| `REPLACE(text, old, new)`         | Swap every match of `old` with `new`      | `REPLACE(course_name, 'Bootcamp', 'Course')` | `'Web Development Course'` |
+| `POSITION(a IN text)`             | Position where `a` starts (0 = not found) | `POSITION(' ' IN student_name)`        | `6`                         |
+| `STRPOS(text, a)`                 | Same as `POSITION`, with commas           | `STRPOS(student_name, 'a')`            | `1`                         |
+| `INITCAP(text)`                   | First letter of each word in upper case   | `INITCAP(LOWER(course_name))`          | `'Python Programming'`      |
+| `LPAD(text, n, 'x')`              | Add characters on the left to reach `n`   | `LPAD(student_name, 15, '.')`          | `'..Alice Johnson'`         |
+| `RPAD(text, n, 'x')`              | Add characters on the right to reach `n`  | `RPAD(student_name, 15, '.')`          | `'Alice Johnson..'`         |
+| `REVERSE(text)`                   | Read the text backwards                   | `REVERSE(student_name)`                | `'nosnoJ ecilA'`            |
+
+Note: `TRIM`, `LTRIM`, `RTRIM`, `POSITION` and `STRPOS` results above are
+shown with the sample data. `TRIM` on a column removes extra spaces from the
+start and the end only; spaces in the middle stay.
+
+### Code examples (from the file)
+
+```sql
+-- Case: UPPER and LOWER.
+SELECT student_name, UPPER(student_name) AS upper_name FROM course_enrollments;
+SELECT student_name, LOWER(student_name) AS lower_name FROM course_enrollments;
+
+-- Length: count the characters.
+SELECT student_name, LENGTH(student_name) AS name_length FROM course_enrollments;
+
+-- Join values: CONCAT takes any type, e.g. DATE.
+SELECT CONCAT(student_name, ' enrolled in ', enrolled_on) AS info FROM course_enrollments;
+
+-- The same with ||.
+SELECT student_name || ' enrolled in ' || enrolled_on AS info FROM course_enrollments;
+
+-- Part of the text: start at 1, take 5 characters.
+SELECT student_name, SUBSTRING(student_name FROM 1 FOR 5) AS first_part FROM course_enrollments;
+
+-- Same with SUBSTR and commas.
+SELECT student_name, SUBSTR(student_name, 1, 5) AS first_part FROM course_enrollments;
+
+-- First and last N characters.
+SELECT student_name, LEFT(student_name, 3) AS first_3, RIGHT(student_name, 3) AS last_3
+FROM course_enrollments;
+
+-- TRIM: remove spaces from both ends.
+SELECT TRIM('   SQL is fun   ') AS cleaned;
+SELECT TRIM(student_name) AS trimmed_name FROM course_enrollments;
+
+-- LTRIM and RTRIM: one side only.
+SELECT LTRIM('   left') AS no_left_space, RTRIM('right   ') AS no_right_space;
+
+-- TRIM with a chosen character.
+SELECT TRIM(BOTH 'x' FROM 'xxSQLxx') AS both_side;
+SELECT TRIM(LEADING '0' FROM '007') AS leading_zero, TRIM(TRAILING '0' FROM '700') AS trailing_zero;
+
+-- REPLACE: swap text.
+SELECT course_name, REPLACE(course_name, 'Bootcamp', 'Course') AS short_name
+FROM course_enrollments;
+
+-- POSITION: find where text starts. 0 means not found.
+SELECT student_name, POSITION(' ' IN student_name) AS space_pos FROM course_enrollments;
+SELECT student_name, STRPOS(student_name, 'a') AS first_a FROM course_enrollments;
+
+-- INITCAP: title case.
+SELECT INITCAP(LOWER(course_name)) AS title_name FROM course_enrollments;
+
+-- LPAD and RPAD: add characters to reach a length.
+SELECT student_name, LPAD(student_name, 20, '.') AS padded FROM course_enrollments;
+SELECT student_name, RPAD(student_name, 20, '.') AS padded FROM course_enrollments;
+
+-- REVERSE: read backwards.
+SELECT student_name, REVERSE(student_name) AS reversed FROM course_enrollments;
+
+-- Combine two functions: first 3 letters in upper case.
+SELECT student_name, UPPER(LEFT(student_name, 3)) AS short_code FROM course_enrollments;
+
+-- Use a function in WHERE: names with 12 characters or more.
+SELECT student_name, LENGTH(student_name) AS name_length
+FROM course_enrollments
+WHERE LENGTH(student_name) >= 12;
+```
+
+### Things to remember
+
+- `SUBSTRING` and `SUBSTR` start at position 1, not 0. Position 0 is not the
+  first character.
+- `POSITION` and `STRPOS` give 0 when the text is not found.
+- `TRIM` removes spaces from the ends only. Use `REPLACE(text, ' ', '')` to
+  remove all spaces.
+- `CONCAT` ignores `NULL` (treats it as empty text). `||` with a `NULL` gives
+  `NULL` for the whole text.
+- `LENGTH` counts characters, not words.
+- You can put functions inside functions: `UPPER(LEFT(student_name, 3))`.
+- A function in `SELECT` does not save a new value. The table data stays the
+  same. Use `UPDATE` if you want to change the stored value.
+
+## 8. Quick summary
 
 - Data types set what shape a value has. Constraints set what values are safe.
 - `NUMERIC` keeps money exact. `JSONB` holds mixed data. Arrays hold lists.
@@ -521,3 +632,7 @@ LIMIT 5;                    -- 5. take a few
   `AND`, `OR`, `IN`, `IS NULL`, `BETWEEN`, `LIKE`, `GROUP BY`, `HAVING`.
 - Aggregate functions turn many rows into one value: `COUNT`, `SUM`, `AVG`,
   `MIN`, `MAX`. They skip `NULL`. `GROUP BY` gives one answer per group.
+- String functions change or read text: `UPPER`, `LOWER`, `LENGTH`, `CONCAT`,
+  `||`, `SUBSTRING`, `SUBSTR`, `LEFT`, `RIGHT`, `TRIM`, `LTRIM`, `RTRIM`,
+  `REPLACE`, `POSITION`, `STRPOS`, `INITCAP`, `LPAD`, `RPAD`, `REVERSE`.
+  They change the result only, not the table data.

@@ -281,51 +281,97 @@ WHERE completion_status = TRUE
 GROUP BY level
 HAVING COUNT(*) > 1;
 
+SELECT * FROM course_enrollments WHERE course_name IN ('Python Programming', 'JavaScript Mastery');
+
+SELECT * FROM course_enrollments WHERE skills && ARRAY['Python', 'Closures'];
+
+SELECT course_name, ROUND(AVG(rating), 1) AS avg_rating
+FROM course_enrollments
+WHERE rating IS NOT NULL
+GROUP BY course_name;
+  
+SELECT course_name, ROUND(AVG(rating), 1) AS avg_rating
+FROM course_enrollments
+GROUP BY course_name
+HAVING AVG(rating) IS NOT NULL;
+
 -- ============================================================
--- Practice: try these on your own
--- Write the query first, then check your result.
+-- String functions: change or read text values
+-- They run on each row. They do not change the table data.
 -- ============================================================
 
--- 1. Find all students with a rating of exactly 5.
+-- UPPER: all letters in upper case.
+SELECT student_name, UPPER(student_name) AS upper_name FROM course_enrollments;
 
--- 2. Find all students whose price is between 600 and 1500.
+-- LOWER: all letters in lower case.
+SELECT student_name, LOWER(student_name) AS lower_name FROM course_enrollments;
 
--- 3. Find all Intermediate students who completed the course.
+-- LENGTH: number of characters in the text.
+SELECT student_name, LENGTH(student_name) AS name_length FROM course_enrollments;
 
--- 4. Find all students with no rating (rating is NULL).
+-- CONCAT: join two or more values into one text.
+-- It takes any type, e.g. DATE, and ignores NULL (treats it as empty).
+SELECT CONCAT(student_name, ' enrolled in ', enrolled_on) AS info FROM course_enrollments;
 
--- 5. Find all students whose email does NOT end with '.com'.
---    (Hint: use NOT LIKE.)
+-- || : join text too. It is shorter than CONCAT.
+-- Use it when both sides are text or a value that converts to text.
+SELECT student_name || ' enrolled in ' || enrolled_on AS info FROM course_enrollments;
 
--- 6. Find all students whose name contains 'an' or 'ar'.
---    (Hint: use two LIKE conditions with OR.)
+-- SUBSTRING: take part of the text.
+-- SUBSTRING(text FROM start FOR count). Position 1 is the first character.
+-- 'Alice Johnson' -> 'Alice'.
+SELECT student_name, SUBSTRING(student_name FROM 1 FOR 5) AS first_part FROM course_enrollments;
 
--- 7. Find all students with a rating below 4 or no rating at all.
---    (Hint: use < OR IS NULL.)
+-- SUBSTR: the same as SUBSTRING, with commas.
+SELECT student_name, SUBSTR(student_name, 1, 5) AS first_part FROM course_enrollments;
 
--- 8. Find the 3 most expensive courses. Show the student, course and price.
---    (Hint: ORDER BY price DESC LIMIT 3.)
+-- LEFT and RIGHT: take the first or the last N characters.
+-- 'Alice Johnson' -> 'Ali' and 'son'.
+SELECT student_name, LEFT(student_name, 3) AS first_3, RIGHT(student_name, 3) AS last_3
+FROM course_enrollments;
 
--- 9. Find all students who have the skill 'SQL'.
---    (Hint: use ANY or @> on the skills column.)
+-- TRIM: remove spaces from both ends of the text.
+-- Use it to clean values that came in with extra spaces.
+SELECT TRIM('   SQL is fun   ') AS cleaned;
 
--- 10. Find all students who enrolled after '2024-06-01' and paid more than 700.
---     (Hint: compare the date with > and use AND.)
+-- TRIM on a column: the name stays as it is, extra spaces are removed.
+SELECT TRIM(student_name) AS trimmed_name FROM course_enrollments;
 
--- 11. Count how many students completed the course.
---     (Hint: WHERE completion_status = TRUE, then COUNT.)
+-- LTRIM = left only, RTRIM = right only.
+SELECT LTRIM('   left') AS no_left_space, RTRIM('right   ') AS no_right_space;
 
--- 12. Find the average rating for all students. Which rows are skipped?
---     (Hint: AVG skips NULL.)
+-- TRIM with a chosen character instead of space.
+-- BOTH, LEADING or TRAILING choose which side to cut.
+SELECT TRIM(BOTH 'x' FROM 'xxSQLxx') AS both_side;
+SELECT TRIM(LEADING '0' FROM '007') AS leading_zero, TRIM(TRAILING '0' FROM '700') AS trailing_zero;
 
--- 13. Find the total price of all Beginner courses.
---     (Hint: WHERE level = 'Beginner', then SUM.)
+-- REPLACE: swap every match of a text with another text.
+SELECT course_name, REPLACE(course_name, 'Bootcamp', 'Course') AS short_name
+FROM course_enrollments;
 
--- 14. Count students per course_name. Sort from most to least students.
---     (Hint: GROUP BY course_name, ORDER BY COUNT(*) DESC.)
+-- POSITION: where the text starts in another text. Returns 0 if it is not there.
+-- 'Alice Johnson' -> 6 (the space is after 5 letters).
+SELECT student_name, POSITION(' ' IN student_name) AS space_pos FROM course_enrollments;
 
--- 15. Find the levels where the average price is above 1000.
---     (Hint: GROUP BY level, then HAVING AVG(price) > 1000.)
+-- STRPOS: the same as POSITION, with commas.
+SELECT student_name, STRPOS(student_name, 'a') AS first_a FROM course_enrollments;
 
--- 16. Find the number of different teachers in course_meta.
---     (Hint: COUNT(DISTINCT (course_meta ->> 'instructor')).)
+-- INITCAP: first letter of each word in upper case, the rest in lower case.
+SELECT INITCAP(LOWER(course_name)) AS title_name FROM course_enrollments;
+
+-- LPAD and RPAD: add characters to the left or right to reach a length.
+-- 'Alice Johnson' to 20 characters with '.' on the right.
+SELECT student_name, LPAD(student_name, 20, '.') AS padded FROM course_enrollments;
+SELECT student_name, RPAD(student_name, 20, '.') AS padded FROM course_enrollments;
+
+-- REVERSE: read the text backwards.
+-- 'Alice Johnson' -> 'nosnoJ ecilA'.
+SELECT student_name, REVERSE(student_name) AS reversed FROM course_enrollments;
+
+-- Combine functions: take the first 3 letters of the name in upper case.
+SELECT student_name, UPPER(LEFT(student_name, 3)) AS short_code FROM course_enrollments;
+
+-- Find students whose name has 12 characters or more.
+SELECT student_name, LENGTH(student_name) AS name_length
+FROM course_enrollments
+WHERE LENGTH(student_name) >= 12;
