@@ -158,3 +158,113 @@ SELECT film_id, COUNT(*) AS actor_count
 FROM film_cast
 GROUP BY film_id
 ORDER BY actor_count DESC;
+
+
+
+-------------------- PRIMARY KEY --------------------
+
+-- Single column primary key (most common)
+CREATE TABLE streaming_platforms (
+  platform_id SERIAL PRIMARY KEY,  -- Auto-incrementing primary key
+  platform_name VARCHAR(50) NOT NULL,
+  founded_year INTEGER
+);
+
+INSERT INTO streaming_platforms (platform_name, founded_year) VALUES
+('StreamFlix', 2010),
+('WatchNow', 2015),
+('VideoHub', 2018);
+
+SELECT * FROM streaming_platforms;
+
+
+
+-- Composite primary key (multiple columns together form the key)
+CREATE TABLE subscription_history (
+  user_id INTEGER,
+  plan_change_date DATE,
+  new_plan VARCHAR(30),
+  PRIMARY KEY (user_id, plan_change_date)  -- Both columns together are unique
+);
+
+INSERT INTO subscription_history VALUES
+(1, '2024-01-15', 'Basic'),
+(1, '2024-06-20', 'Premium'),  -- Same user, different date (allowed)
+(2, '2024-01-15', 'Standard'); -- Different user, same date (allowed)
+-- (1, '2024-01-15', 'Pro') would fail - duplicate composite key
+
+SELECT * FROM subscription_history;
+
+CREATE TABLE content_ratings (
+  rating_code VARCHAR(10),
+  description TEXT
+);
+
+-- Add primary key constraint after table creation
+ALTER TABLE content_ratings
+ADD PRIMARY KEY (rating_code);
+
+INSERT INTO content_ratings VALUES
+('G', 'General Audiences'),
+('PG', 'Parental Guidance'),
+('PG-13', 'Parents Strongly Cautioned'),
+('R', 'Restricted');
+
+SELECT * FROM content_ratings;
+
+
+
+-------------------- FOREIGN KEY --------------------
+
+-- Parent table (must be created first)
+CREATE TABLE subscribers (
+  subscriber_id SERIAL PRIMARY KEY,
+  email VARCHAR(100) UNIQUE NOT NULL,
+  username VARCHAR(50) NOT NULL,
+  join_date DATE DEFAULT CURRENT_DATE
+);
+
+-- Another parent table
+CREATE TABLE subscription_plans (
+  plan_id SERIAL PRIMARY KEY,
+  plan_name VARCHAR(30) NOT NULL,
+  monthly_price DECIMAL(5, 2) NOT NULL,
+  max_screens INTEGER DEFAULT 1
+);
+
+-- Child table with foreign keys
+CREATE TABLE active_subscriptions (
+  subscription_id SERIAL PRIMARY KEY,
+  subscriber_id INTEGER NOT NULL,
+  plan_id INTEGER NOT NULL,
+  start_date DATE DEFAULT CURRENT_DATE,
+  auto_renew BOOLEAN DEFAULT true,
+  
+  -- Foreign key constraints
+  FOREIGN KEY (subscriber_id) REFERENCES subscribers(subscriber_id),
+  FOREIGN KEY (plan_id) REFERENCES subscription_plans(plan_id)
+);
+
+-- Insert parent data first
+INSERT INTO subscribers (email, username) VALUES
+('alice@example.com', 'alice_movies'),
+('bob@example.com', 'bob_streams');
+
+INSERT INTO subscription_plans (plan_name, monthly_price, max_screens) VALUES
+('Basic', 9.99, 1),
+('Standard', 14.99, 2),
+('Premium', 19.99, 4);
+
+-- Now insert child data (referencing parent IDs)
+INSERT INTO active_subscriptions (subscriber_id, plan_id) VALUES
+(1, 3),  -- Alice has Premium plan
+(2, 2);  -- Bob has Standard plan
+
+-- Below query would fail - subscriber_id 999 doesn't exist
+-- INSERT INTO active_subscriptions (subscriber_id, plan_id) VALUES (999, 1);
+
+-- View the data
+SELECT * FROM subscribers;
+SELECT * FROM subscription_plans;
+SELECT * FROM active_subscriptions;
+
