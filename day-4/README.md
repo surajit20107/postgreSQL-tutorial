@@ -6,7 +6,8 @@
 ![Topic](https://img.shields.io/badge/Topic-Relationships%20%26%20Keys-00758f?style=for-the-badge)
 ![Day](https://img.shields.io/badge/Day-4-8a2be2?style=for-the-badge)
 
-Day 4 covers the three ways two tables can be linked:
+Day 4 starts with **primary keys** and **foreign keys** — what they do and the
+rules they follow. Then it covers the three ways two tables can be linked:
 
 1. **One-to-one** — one row in table A links to **one** row in table B.
 2. **One-to-many** — one row in table A links to **many** rows in table B.
@@ -29,19 +30,21 @@ show each relationship. Each pair also shows a different way to handle a
 
 1. [What You Will Learn](#1-what-you-will-learn)
 2. [What is a Relationship?](#2-what-is-a-relationship)
-3. [How to Run the Code](#3-how-to-run-the-code)
-4. [The Whole Schema at a Glance](#4-the-whole-schema-at-a-glance)
-5. [Part 1 — One-to-One](#5-part-1--one-to-one)
-6. [Part 2 — One-to-Many](#6-part-2--one-to-many)
-7. [Part 3 — Many-to-Many](#7-part-3--many-to-many)
-8. [Combining Tables with `JOIN`](#8-combining-tables-with-join)
-9. [`ON DELETE`: `CASCADE`, `RESTRICT`, `SET NULL`](#9-on-delete-cascade-restrict-set-null)
-10. [How to Choose a Relationship](#10-how-to-choose-a-relationship)
-11. [Full Walkthrough](#11-full-walkthrough)
-12. [Common Mistakes](#12-common-mistakes)
-13. [Practice Exercises](#13-practice-exercises)
-14. [Answers](#14-answers)
-15. [Quick Summary](#15-quick-summary)
+3. [Primary Key: Usage and Rules](#3-primary-key-usage-and-rules)
+4. [Foreign Key: Usage and Rules](#4-foreign-key-usage-and-rules)
+5. [How to Run the Code](#5-how-to-run-the-code)
+6. [The Whole Schema at a Glance](#6-the-whole-schema-at-a-glance)
+7. [Part 1 — One-to-One](#7-part-1--one-to-one)
+8. [Part 2 — One-to-Many](#8-part-2--one-to-many)
+9. [Part 3 — Many-to-Many](#9-part-3--many-to-many)
+10. [Combining Tables with `JOIN`](#10-combining-tables-with-join)
+11. [`ON DELETE` and `ON UPDATE`: `CASCADE`, `RESTRICT`, `SET NULL`](#11-on-delete-and-on-update-cascade-restrict-set-null)
+12. [How to Choose a Relationship](#12-how-to-choose-a-relationship)
+13. [Full Walkthrough](#13-full-walkthrough)
+14. [Common Mistakes](#14-common-mistakes)
+15. [Practice Exercises](#15-practice-exercises)
+16. [Answers](#16-answers)
+17. [Quick Summary](#17-quick-summary)
 
 ---
 
@@ -49,6 +52,10 @@ show each relationship. Each pair also shows a different way to handle a
 
 After this guide you will be able to:
 
+- ✅ Explain what a primary key is and when to use it
+- ✅ Apply the rules of a primary key
+- ✅ Use a single-column, composite, and late-added primary key
+- ✅ Explain what a foreign key is and when to use it
 - ✅ Explain the three types of table relationships
 - ✅ Design a one-to-one link with a `UNIQUE` foreign key
 - ✅ Design a one-to-many link with a normal foreign key
@@ -95,7 +102,210 @@ directors                          director_movies
 
 ---
 
-## 3. How to Run the Code
+## 3. Primary Key: Usage and Rules
+
+### What it is
+
+A **primary key** is a column (or a group of columns) that tells one row apart
+from every other row in a table. It is the **ID** of the row.
+
+```
+streaming_platforms
+┌─────────────┬───────────────┬──────────────┐
+│ platform_id │ platform_name │ founded_year │
+├─────────────┼───────────────┼──────────────┤
+│ 1           │ StreamFlix    │ 2010         │
+│ 2           │ WatchNow      │ 2015         │
+│ 3           │ VideoHub      │ 2018         │
+└─────────────┴───────────────┴──────────────┘
+      PRIMARY KEY: no two rows can have the same platform_id
+```
+
+### Usage: why we need a primary key
+
+Use a primary key for these jobs:
+
+1. **Identify each row.** Two rows can have the same name, but the primary key
+   is always different. You can find, update, or delete one exact row.
+2. **Link tables.** A foreign key in another table stores the primary key value.
+   This is how relationships work (see the next sections).
+3. **Stop duplicates.** The database rejects a second row with the same key.
+4. **Find rows fast.** The database builds an index on the primary key
+   automatically, so lookups by key are quick.
+
+> **Rule of thumb:** If a table needs to be linked to another table, or you must
+> change one exact row, the table needs a primary key.
+
+### Rules of a primary key
+
+| Rule                                   | Meaning                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------- |
+| **Unique**                             | No two rows can have the same key value.                                  |
+| **Never `NULL`**                       | Every row must have a value. The database adds `NOT NULL` for you.        |
+| **One key per table**                  | A table has one primary key — but it can be made of more than one column. |
+| **Stable value**                       | Do not change the key value. Foreign keys point to it.                    |
+| **Short and simple**                   | Prefer one column, like `id` or `platform_id`, over a long text value.    |
+| **A composite key is a pair or group** | Each column can repeat alone, but the combination must be unique.         |
+| **Can be added later**                 | Use `ALTER TABLE ... ADD PRIMARY KEY` after `CREATE TABLE`.               |
+| **No two primary keys in one table**   | You cannot add a second `PRIMARY KEY` to the same table.                  |
+
+Good primary keys: `SERIAL id`, a short code like `PG-13`, a student number.
+Bad primary keys: a person's name (two people can share it), an email (it can
+change), a phone number.
+
+### Code from `day-4.sql`
+
+#### 1. Single-column primary key (most common)
+
+```sql
+CREATE TABLE streaming_platforms (
+  platform_id SERIAL PRIMARY KEY,  -- Auto-incrementing primary key
+  platform_name VARCHAR(50) NOT NULL,
+  founded_year INTEGER
+);
+```
+
+`SERIAL` gives each new row the next number: `1, 2, 3, ...`. That value is the
+primary key. This is the same style that `stream_users`, `directors`, and
+`actors` use.
+
+#### 2. Composite primary key
+
+```sql
+CREATE TABLE subscription_history (
+  user_id INTEGER,
+  plan_change_date DATE,
+  new_plan VARCHAR(30),
+  PRIMARY KEY (user_id, plan_change_date)  -- Both columns together are unique
+);
+```
+
+Here the key is the **pair** `(user_id, plan_change_date)`:
+
+| Row | `user_id` | `plan_change_date` | Allowed?                        |
+| --- | --------- | ------------------ | ------------------------------- |
+| 1   | 1         | `2024-01-15`       | Yes                             |
+| 2   | 1         | `2024-06-20`       | Yes — same user, different date |
+| 3   | 2         | `2024-01-15`       | Yes — different user, same date |
+| 4   | 1         | `2024-01-15`       | **No** — duplicate pair         |
+
+The pair `(1, '2024-01-15')` already exists, so row 4 fails. Because the key is
+a primary key, **both** columns are also `NOT NULL`. Use a composite key when
+one column is not enough to identify a row, but the pair is.
+
+#### 3. Add a primary key after the table exists
+
+```sql
+CREATE TABLE content_ratings (
+  rating_code VARCHAR(10),
+  description TEXT
+);
+
+ALTER TABLE content_ratings
+ADD PRIMARY KEY (rating_code);
+```
+
+`CREATE TABLE` does not need to hold the key. `ALTER TABLE ... ADD PRIMARY KEY`
+adds it later. The table must have no duplicate or `NULL` values in that column
+when you run the command, or it fails. This is useful when you import a table
+first and clean it after.
+
+> **💡 Tip:** In `day-4.sql`, every table uses `SERIAL id PRIMARY KEY`. The
+> primary key is the value that the foreign keys in the other tables store.
+
+---
+
+## 4. Foreign Key: Usage and Rules
+
+### What it is
+
+A **foreign key** is a column in one table that stores the **primary key** of
+another table. It makes the link between the two tables.
+
+```
+subscribers                 active_subscriptions
+┌───────────────┬───────┐   ┌─────────────────┬───────────────┬─────────┐
+│ subscriber_id │ email │   │ subscription_id │ subscriber_id │ plan_id │
+├───────────────┼───────┤   ├─────────────────┼───────────────┼─────────┤
+│ 1             │ alice │◄──┤ 1               │ 1             │ 3       │
+│ 2             │ bob   │◄──┤ 2               │ 2             │ 2       │
+└───────────────┴───────┘   └─────────────────┴───────────────┴─────────┘
+       PRIMARY KEY                              FOREIGN KEY
+```
+
+- `subscribers` is the **parent** table.
+- `active_subscriptions` is the **child** table.
+- `active_subscriptions.subscriber_id` must match a value in
+  `subscribers.subscriber_id`.
+
+### Usage: why we need a foreign key
+
+1. **Link two tables.** The child row points to its parent row.
+2. **Protect data.** The database rejects a child row that points to a parent
+   that does not exist (no orphans).
+3. **Control deletes.** `ON DELETE` says what happens to child rows when the
+   parent is deleted (see Section 11).
+4. **Control updates.** `ON UPDATE` says what happens to child rows when the
+   parent key value changes (see Section 11).
+
+### Rules of a foreign key
+
+| Rule                                                    | Meaning                                                                |
+| ------------------------------------------------------- | ---------------------------------------------------------------------- |
+| **The parent table comes first**                        | Create the parent before the child.                                    |
+| **The parent column must be `PRIMARY KEY` or `UNIQUE`** | You can only point to a unique column.                                 |
+| **Insert parents first**                                | The parent row must exist before the child row can point to it.        |
+| **Value must match**                                    | The child value must exist in the parent column.                       |
+| **`NULL` is allowed unless `NOT NULL`**                 | The file uses `NOT NULL`, so every child must have a parent.           |
+| **Same data type**                                      | The child column type must match the parent key type (both `INTEGER`). |
+| **Can repeat**                                          | Many child rows can point to the same parent (one-to-many).            |
+| **`UNIQUE` makes it one-to-one**                        | Add `UNIQUE` to the foreign key for a one-to-one link (see Part 1).    |
+| **`ON DELETE` / `ON UPDATE` set the action**            | The rule says what happens to child rows when the parent row changes.  |
+
+### Code from `day-4.sql`
+
+```sql
+CREATE TABLE subscribers (
+  subscriber_id SERIAL PRIMARY KEY,
+  email VARCHAR(100) UNIQUE NOT NULL,
+  username VARCHAR(50) NOT NULL,
+  join_date DATE DEFAULT CURRENT_DATE
+);
+
+CREATE TABLE active_subscriptions (
+  subscription_id SERIAL PRIMARY KEY,
+  subscriber_id INTEGER NOT NULL,
+  plan_id INTEGER NOT NULL,
+  FOREIGN KEY (subscriber_id) REFERENCES subscribers(subscriber_id),
+  FOREIGN KEY (plan_id) REFERENCES subscription_plans(plan_id)
+);
+```
+
+```sql
+-- Fails: subscriber_id 999 does not exist in subscribers
+INSERT INTO active_subscriptions (subscriber_id, plan_id) VALUES (999, 1);
+```
+
+`day-4.sql` also has three more child tables that point to `subscribers`:
+`streaming_devices`, `watchlist`, and `payment_methods`. Each one shows a
+different `ON DELETE` action. Section 11 explains them.
+
+> **Note:** The relationship sections below (Parts 1–3) use the same key ideas
+> to build one-to-one, one-to-many, and many-to-many links.
+
+---
+
+**Foreign Key Actions Summary:**
+
+| Action        | Effect                                                                  |
+| ------------- | ----------------------------------------------------------------------- |
+| `CASCADE`     | Delete/update child records automatically                               |
+| `SET NULL`    | Set foreign key to NULL in child records                                |
+| `SET DEFAULT` | Set foreign key to default value in child records                       |
+| `RESTRICT`    | Prevent parent deletion if children exist (checked immediately)         |
+| `NO ACTION`   | Prevent parent deletion if children exist (checked at end of statement) |
+
+## 5. How to Run the Code
 
 ### Option A: Run in PostgreSQL (recommended)
 
@@ -117,10 +327,18 @@ psql -d sql_day4
 
 ### Option B: Run online (no install)
 
-1. Open [https://www.db-fiddle.com](https://www.db-fiddle.com).
-2. Choose **PostgreSQL** as the database.
-3. Paste the code into the query editor.
-4. Run one statement at a time to see each result.
+Pick one free cloud PostgreSQL service and open its SQL editor:
+
+| Service                          | How to start                                                                                   |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [Neon](https://neon.com)         | Sign up, create a project, open the **SQL Editor**.                                            |
+| [Supabase](https://supabase.com) | Sign up, create a project, open the **SQL Editor**.                                            |
+| [Aiven](https://aiven.io)        | Sign up, create a free PostgreSQL service, then use the **Query** tool or connect with `psql`. |
+
+Then do these steps:
+
+1. Paste the code from `day-4.sql`.
+2. Run one statement at a time to see each result.
 
 > **Note:** The script is **not idempotent**. A second run fails with "already
 > exists" errors. Start again with a fresh database, or drop the tables first.
@@ -130,12 +348,17 @@ psql -d sql_day4
 ```sql
 DROP TABLE IF EXISTS film_cast, films, actors,
                      director_movies, directors,
-                     user_preferences, stream_users CASCADE;
+                     user_preferences, stream_users,
+                     active_subscriptions, streaming_devices,
+                     watchlist, payment_methods,
+                     subscribers, subscription_plans,
+                     streaming_platforms, subscription_history,
+                     content_ratings CASCADE;
 ```
 
 ---
 
-## 4. The Whole Schema at a Glance
+## 6. The Whole Schema at a Glance
 
 ```mermaid
 erDiagram
@@ -220,9 +443,15 @@ There are two separate "islands" here:
   tables with the same idea**. The file keeps them apart to practise each
   relationship on its own.
 
+The file also has extra tables for key practice. `streaming_platforms`,
+`subscription_history`, and `content_ratings` show primary keys (Section 3).
+`subscribers`, `subscription_plans`, `active_subscriptions`,
+`streaming_devices`, `watchlist`, and `payment_methods` show foreign keys and
+actions (Sections 4 and 11). These tables stand alone.
+
 ---
 
-## 5. Part 1 — One-to-One
+## 7. Part 1 — One-to-One
 
 ### The idea
 
@@ -355,7 +584,7 @@ on `user_preferences.user_id`.
 
 ---
 
-## 6. Part 2 — One-to-Many
+## 8. Part 2 — One-to-Many
 
 ### The idea
 
@@ -474,7 +703,7 @@ GROUP BY director_id;
 `GROUP BY director_id` makes one group for each director. `COUNT(*)` counts the
 movies in each group.
 
-> **⚠️ Note:** This result shows **IDs**, not names. Section 8 adds a `JOIN`
+> **⚠️ Note:** This result shows **IDs**, not names. Section 10 adds a `JOIN`
 > to show the names. Also, a director with **no** movies does not appear at all,
 > because there are no child rows to group. A `LEFT JOIN` fixes that.
 
@@ -489,7 +718,7 @@ important design rule:
 
 ---
 
-## 7. Part 3 — Many-to-Many
+## 9. Part 3 — Many-to-Many
 
 ### The idea
 
@@ -722,7 +951,7 @@ INSERT INTO film_cast (film_id, actor_id) VALUES (1, 99);
 
 ---
 
-## 8. Combining Tables with `JOIN`
+## 10. Combining Tables with `JOIN`
 
 A foreign key **stores** the link. A `JOIN` **reads** across the link. Without
 a join, you only see ID numbers.
@@ -870,12 +1099,15 @@ query is wrong when it returns nothing.
 
 ---
 
-## 9. `ON DELETE`: `CASCADE`, `RESTRICT`, `SET NULL`
+## 11. `ON DELETE` and `ON UPDATE`: `CASCADE`, `RESTRICT`, `SET NULL`
 
-A foreign key controls what happens when someone deletes a **parent** row.
-`day-4.sql` uses two different rules on purpose.
+A foreign key controls what happens when someone changes a **parent** row.
+`ON DELETE` acts when the parent row is deleted. `ON UPDATE` acts when the
+parent **key value** changes.
 
-### `CASCADE` — delete the children too
+`day-4.sql` shows each action on child tables of `subscribers`.
+
+### `CASCADE` — change the children too
 
 ```sql
 FOREIGN KEY(user_id) REFERENCES stream_users(id) ON DELETE CASCADE
@@ -890,9 +1122,28 @@ flowchart LR
     C --> D["No orphan rows left"]
 ```
 
-- Good for data that has no meaning alone: preferences, cast entries.
+- Good for data that has no meaning alone: preferences, cast entries, devices.
 - A preferences row without a user is useless.
 - A cast row without a film is useless.
+
+#### `ON DELETE CASCADE` and `ON UPDATE CASCADE` on `streaming_devices`
+
+```sql
+CREATE TABLE streaming_devices (
+  device_id SERIAL PRIMARY KEY,
+  subscriber_id INTEGER NOT NULL,
+  device_name VARCHAR(50),
+  device_type VARCHAR(30),
+  registered_date DATE DEFAULT CURRENT_DATE,
+  FOREIGN KEY (subscriber_id) REFERENCES subscribers(subscriber_id)
+      ON DELETE CASCADE  -- If subscriber deleted, delete their devices too
+      ON UPDATE CASCADE  -- If subscriber_id changes, update device records
+);
+```
+
+- If you delete subscriber `1`, their two devices are deleted too.
+- If subscriber `1` gets a new key value, the devices get it too.
+- Good for owned data: a device has no owner after the subscriber is gone.
 
 ### `RESTRICT` — refuse the delete
 
@@ -910,16 +1161,58 @@ flowchart LR
 - Good for data you must not lose by accident: a director with movies.
 - To delete such a director, first move or delete the movies.
 
-### `SET NULL` and `SET DEFAULT` — keep the child, clear the link
-
-Not used in `day-4.sql`, but worth knowing:
+#### `ON DELETE RESTRICT` on `payment_methods`
 
 ```sql
-FOREIGN KEY (director_id) REFERENCES directors(id) ON DELETE SET NULL
+CREATE TABLE payment_methods (
+  payment_id SERIAL PRIMARY KEY,
+  subscriber_id INTEGER NOT NULL,
+  card_type VARCHAR(20),
+  card_last_four CHAR(4),
+  expiry_date DATE,
+  FOREIGN KEY (subscriber_id) REFERENCES subscribers(subscriber_id)
+      ON DELETE RESTRICT  -- Cannot delete subscriber if they have payment methods
+);
 ```
 
-The child row stays, and `director_id` becomes `NULL`. This needs the column to
-allow `NULL`, so `NOT NULL` and `SET NULL` cannot be combined.
+The delete fails while the subscriber still has a payment method. Delete the
+payment method first, then delete the subscriber. Use this for important data
+that you must not remove by one mistake.
+
+### `SET NULL` — keep the child, clear the link
+
+```sql
+FOREIGN KEY (subscriber_id) REFERENCES subscribers(subscriber_id)
+    ON DELETE SET NULL
+```
+
+#### `ON DELETE SET NULL` on `watchlist`
+
+```sql
+CREATE TABLE watchlist (
+  watchlist_id SERIAL PRIMARY KEY,
+  subscriber_id INTEGER,
+  movie_title VARCHAR(200),
+  added_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  priority INTEGER DEFAULT 5,
+  FOREIGN KEY (subscriber_id) REFERENCES subscribers(subscriber_id)
+      ON DELETE SET NULL  -- If subscriber deleted, keep watchlist but set subscriber_id to NULL
+);
+```
+
+The child row stays, and `subscriber_id` becomes `NULL`. The `movie_title` is
+still useful, so you keep the row.
+
+The column must allow `NULL`, so do **not** write `NOT NULL` here. `watchlist`
+leaves `subscriber_id` as nullable for this reason. `NOT NULL` and `SET NULL`
+cannot be combined.
+
+### `NO ACTION` and `SET DEFAULT`
+
+- `NO ACTION` is the default. It is like `RESTRICT`: the delete is blocked
+  while child rows exist.
+- `SET DEFAULT` keeps the child row and sets the link to the column's default
+  value. The file does not use it.
 
 ### Comparison
 
@@ -943,14 +1236,27 @@ DELETE FROM directors WHERE id = 1;
 -- Works after the movies are gone
 DELETE FROM director_movies WHERE director_id = 1;
 DELETE FROM directors WHERE id = 1;
+
+-- Fails: subscriber 1 still has a payment method (RESTRICT)
+DELETE FROM subscribers WHERE subscriber_id = 1;
+
+-- Works after the payment method is gone
+DELETE FROM payment_methods WHERE subscriber_id = 1;
+DELETE FROM subscribers WHERE subscriber_id = 1;
+-- Now the cascading rules act:
+--   streaming_devices rows for subscriber 1 are deleted (CASCADE)
+--   watchlist rows stay, but subscriber_id becomes NULL (SET NULL)
 ```
 
 > **⚠️ Warning:** `CASCADE` deletes rows you did not name. Check the rule
 > before you run a `DELETE` on a parent table.
 
+> **💡 Tip:** `ON UPDATE CASCADE` is useful when a key value can change. In
+> most tables a `SERIAL id` never changes, so `ON UPDATE` is often left out.
+
 ---
 
-## 10. How to Choose a Relationship
+## 12. How to Choose a Relationship
 
 Use this flow when you design two tables:
 
@@ -987,7 +1293,7 @@ flowchart TD
 
 ---
 
-## 11. Full Walkthrough
+## 13. Full Walkthrough
 
 `day-4.sql` in the order it runs:
 
@@ -1048,7 +1354,7 @@ flowchart TD
 
 ---
 
-## 12. Common Mistakes
+## 14. Common Mistakes
 
 | Mistake                                        | Result                              | Fix                                      |
 | ---------------------------------------------- | ----------------------------------- | ---------------------------------------- |
@@ -1067,7 +1373,7 @@ flowchart TD
 
 ---
 
-## 13. Practice Exercises
+## 15. Practice Exercises
 
 Try these on the tables from `day-4.sql`.
 
@@ -1093,7 +1399,7 @@ Try these on the tables from `day-4.sql`.
 
 ---
 
-## 14. Answers
+## 16. Answers
 
 ### 1. Spot the type
 
@@ -1208,8 +1514,12 @@ prove it.
 
 ---
 
-## 15. Quick Summary
+## 17. Quick Summary
 
+- A **primary key** identifies each row: unique, never `NULL`, one per table,
+  and stable. A composite key is a group of columns that is unique together.
+- A **foreign key** stores a parent primary key. The parent must exist first,
+  and the child value must match it.
 - A **relationship** links two tables through a **foreign key**.
 - **One-to-one:** foreign key with `UNIQUE`. One parent, at most one child.
 - **One-to-many:** plain foreign key in the **child** table. No `UNIQUE`.
@@ -1222,6 +1532,8 @@ prove it.
 - `LEFT JOIN` keeps parents with no children. Use `COUNT(child.id)` with it.
 - `ON DELETE CASCADE` deletes children with the parent. `RESTRICT` blocks the
   delete. `SET NULL` clears the link but keeps the child.
+- `ON UPDATE` uses the same actions when a parent key value changes.
+  `ON UPDATE CASCADE` updates the child links too.
 - `SERIAL` gives the IDs. Do not hard-code `1, 2, 3` unless you created a fresh
   database.
 
